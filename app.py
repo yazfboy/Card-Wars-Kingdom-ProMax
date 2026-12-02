@@ -59,7 +59,9 @@ class Base(DeclarativeBase):
 
 database_url = os.environ.get("DATABASE_URL", "sqlite:///cardwarskingdom.db")
 if database_url.startswith("postgres://"):
-	database_url = database_url.replace("postgres://", "postgresql://", 1)
+	database_url = database_url.replace("postgres://", "postgresql+psycopg://", 1)
+elif database_url.startswith("postgresql://"):
+	database_url = database_url.replace("postgresql://", "postgresql+psycopg://", 1)
 app.config["SQLALCHEMY_DATABASE_URI"] = database_url
 app.config["SQLALCHEMY_ENGINE_OPTIONS"] = {"pool_pre_ping": True}
 db = SQLAlchemy(model_class=Base)
@@ -425,7 +427,7 @@ class Admin(UserMixin, db.Model):
  
 @login_manager.user_loader
 def load_user(user_id):
-	return Admin.query.get(user_id)
+	return db.session.get(Admin, user_id)
  
 def EnsureDefaultAdmin():
 	if not Admin.query.first():
