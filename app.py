@@ -35,7 +35,18 @@ parser.add_argument('--debug', action='store_true')
 args, _ = parser.parse_known_args()
 
 app = Flask(__name__)
-app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1, x_prefix=1)
+
+class NormalizeSlashesMiddleware:
+	def __init__(self, wsgi_app):
+		self.wsgi_app = wsgi_app
+
+	def __call__(self, environ, start_response):
+		path = environ.get("PATH_INFO", "")
+		if "//" in path:
+			environ["PATH_INFO"] = re.sub(r"/+", "/", path)
+		return self.wsgi_app(environ, start_response)
+
+app.wsgi_app = NormalizeSlashesMiddleware(ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1, x_prefix=1))
 
 # Secret key: prefer FLASK_SECRET_KEY env var, fallback to local flaskkey file
 if os.environ.get("FLASK_SECRET_KEY"):
@@ -1399,12 +1410,13 @@ def IsUserBanned(username, ip=None):
 	return False
 
 @app.route("/persist/game", methods=['GET', 'PUT'])
-def PersistGame():
+@app.route("/persist/<string:path_player_id>/game", methods=['GET', 'PUT'])
+def PersistGame(path_player_id=None):
  
-	if request.headers.get("Player-Id") is None:
+	username = request.headers.get("Player-Id") or path_player_id
+	if not username:
 		DiscordWebhookMessage("User attempted to access game without Player-Id header. IP: " + IPFromRequest(request))
 		abort(404)
-	username = request.headers.get("Player-Id")
  
 	#verify headers
 	if request.headers.get("Age") is None:
