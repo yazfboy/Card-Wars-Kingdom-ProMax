@@ -1,0 +1,8 @@
+flask
+flask_sqlalchemy
+flask_login
+flask_bcrypt
+schedule
+discord-webhook
+gunicorn
+psycopg2-binary

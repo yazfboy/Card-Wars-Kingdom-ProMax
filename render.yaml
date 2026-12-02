@@ -1,0 +1,41 @@
+services:
+  - type: web
+    name: card-wars-kingdom-promax
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn --bind 0.0.0.0:$PORT --workers 1 --threads 8 --timeout 120 app:app
+    healthCheckPath: /
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.2
+      - key: DATABASE_URL
+        fromDatabase:
+          name: cwk-promax-db
+          property: connectionString
+      - key: FLASK_SECRET_KEY
+        generateValue: true
+      - key: ADMIN_USERNAME
+        value: admin
+      - key: ADMIN_PASSWORD
+        generateValue: true
+      - key: STARTER_ENABLED
+        value: "true"
+      - key: STARTER_GEMS
+        value: "999999"
+      - key: STARTER_WISHBONES
+        value: "999999"
+      - key: STARTER_GOLD
+        value: "999999"
+      - key: STARTER_CRAFT_COINS
+        value: "999999"
+      - key: AUTO_BAN_PVP_HACK
+        value: "false"
+      - key: DISABLE_BACKUP_SCHEDULER
+        value: "true"
+
+databases:
+  - name: cwk-promax-db
+    plan: free
+    databaseName: cardwarskingdom
+    user: cwkuser

@@ -1,0 +1,24 @@
+services:
+  cwk-server:
+    build: .
+    container_name: cwk-server
+    restart: unless-stopped
+    ports:
+      - "${PORT:-5000}:5000"
+    environment:
+      PORT: "5000"
+      FLASK_SECRET_KEY: "${FLASK_SECRET_KEY:-change-me-to-a-long-random-secret}"
+      ADMIN_USERNAME: "${ADMIN_USERNAME:-admin}"
+      ADMIN_PASSWORD: "${ADMIN_PASSWORD:-change-me-admin-password}"
+      STARTER_ENABLED: "${STARTER_ENABLED:-true}"
+      STARTER_GEMS: "${STARTER_GEMS:-999999}"
+      STARTER_WISHBONES: "${STARTER_WISHBONES:-999999}"
+      STARTER_GOLD: "${STARTER_GOLD:-999999}"
+      STARTER_CRAFT_COINS: "${STARTER_CRAFT_COINS:-999999}"
+      AUTO_BAN_PVP_HACK: "${AUTO_BAN_PVP_HACK:-false}"
+      # Optional: PostgreSQL URL so saves persist across ephemeral cloud deploys
+      # DATABASE_URL: "postgresql://user:pass@host:5432/dbname"
+    volumes:
+      - ./instance:/app/instance
+      - ./data/persist:/app/data/persist
+      - ./backup:/app/backup

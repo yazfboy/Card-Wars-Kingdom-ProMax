@@ -1,0 +1,56 @@
+{% extends "admin_base.html" %}
+{% block content %}
+	<div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+		<h1 class="h2">Starter Currencies (New Players)</h1>
+	</div>
+
+	{% if saved_notice %}
+	<div class="alert alert-success" role="alert">
+		{{ saved_notice }}
+	</div>
+	{% endif %}
+
+	<div class="alert alert-info" role="alert">
+		<strong>How it works:</strong> When a brand-new player enters the game for the first time (<code>GET /persist/game</code>), the server generates a valid starter save with the amounts configured below.
+		<br>
+		<strong>Note on Craft Coins:</strong> This open-source server uses the base <code>cwk-server</code> save format, which natively stores <code>SoftCurrency</code> (Gold), <code>PaidHardCurrency</code> + <code>FreeHardCurrency</code> (Gems), <code>PvpCurrency</code> (Wishbones), and <code>CustomizationCurrency</code>. The field below sets <code>CustomizationCurrency</code>. (<em>Card Wars Kingdom Revived 6.x Craft Coins</em> are managed on the closed-source Revived live server.)
+	</div>
+
+	<form method="post" action="/admin/starter" class="col-md-8 col-lg-6">
+		<div class="form-check form-switch mb-3">
+			<input class="form-check-input" type="checkbox" role="switch" id="enabled" name="enabled" {% if cfg.enabled %}checked{% endif %}>
+			<label class="form-check-label" for="enabled"><strong>Enable Starter Currencies for New Players</strong></label>
+		</div>
+
+		<div class="mb-3">
+			<label for="gems" class="form-label">Gems (<code>HardCurrency</code>)</label>
+			<input type="number" min="0" class="form-control" id="gems" name="gems" value="{{ cfg.gems }}" required>
+			<div class="form-text">Automatically split between Paid and Free Gems when &ge; 900,000 so clients never trigger the 998,900 PvP anti-hack flag.</div>
+		</div>
+
+		<div class="mb-3">
+			<label for="wishbones" class="form-label">Wishbones (<code>PvpCurrency</code>)</label>
+			<input type="number" min="0" class="form-control" id="wishbones" name="wishbones" value="{{ cfg.wishbones }}" required>
+		</div>
+
+		<div class="mb-3">
+			<label for="gold" class="form-label">Gold / Coins (<code>SoftCurrency</code>)</label>
+			<input type="number" min="0" class="form-control" id="gold" name="gold" value="{{ cfg.gold }}" required>
+		</div>
+
+		<div class="mb-3">
+			<label for="craft_coins" class="form-label">Craft Coins / Customization Currency (<code>CustomizationCurrency</code>)</label>
+			<input type="number" min="0" class="form-control" id="craft_coins" name="craft_coins" value="{{ cfg.craft_coins }}" required>
+		</div>
+
+		<div class="form-check form-switch mb-4">
+			<input class="form-check-input" type="checkbox" role="switch" id="auto_ban_pvp_hack" name="auto_ban_pvp_hack" {% if cfg.auto_ban_pvp_hack %}checked{% endif %}>
+			<label class="form-check-label" for="auto_ban_pvp_hack">Auto-ban players flagged with <code>Zxcvbnm == 1</code> (keep OFF when giving high gems)</label>
+		</div>
+
+		<div class="d-flex gap-2">
+			<button type="submit" name="action" value="save" class="btn btn-primary">Save Settings</button>
+			<button type="submit" name="action" value="apply_all" class="btn btn-warning" onclick="return confirm('Apply these currency amounts to ALL existing players too?');">Save &amp; Apply to All Existing Players</button>
+		</div>
+	</form>
+{% endblock %}
