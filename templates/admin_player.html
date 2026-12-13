@@ -4,6 +4,12 @@
 		<h1 class="h2">{{ player.multiplayer_name }}</h1>
 	</div>
 
+	{% if tutorials_skipped %}
+	<div class="alert alert-success" role="alert">
+		All tutorials have been marked completed for this player without modifying any other progress. Restart the game client so it reloads the updated save.
+	</div>
+	{% endif %}
+
 	<!--Ban button-->
 
 	{% if is_banned %}
@@ -13,6 +19,14 @@
 	{% endif %}
 
 	<a href="/admin/players/{{ player.username }}/game" class="btn btn-primary">View save</a>
+
+	{% if TutorialBlocksTotal is defined %}
+	<form method="post" action="/admin/players/{{ player.username }}/skip-tutorials" class="d-inline" onsubmit="return confirm('Mark all {{ TutorialBlocksTotal }} tutorial blocks as completed for this player? All existing progress is preserved. Make sure the game client is completely closed before doing this.');">
+		<button type="submit" class="btn {% if AllTutorialsDone %}btn-outline-success{% else %}btn-warning{% endif %}">
+			{% if AllTutorialsDone %}All Tutorials Skipped{% else %}Skip All Tutorials{% endif %}
+		</button>
+	</form>
+	{% endif %}
 
 	<hr>
 
@@ -67,6 +81,18 @@
 				<td>Multiplayer Rank</td>
 				<td>{{ MultiplayerLevel }}</td>
 			</tr>
+			{% if TutorialBlocksTotal is defined %}
+			<tr>
+				<td>Tutorials Completed</td>
+				<td>
+					{{ TutorialsDone|length }} / {{ TutorialBlocksTotal }}
+					{% if AllTutorialsDone %}<span class="badge text-bg-success ms-1">All Skipped</span>{% endif %}
+					{% if TutorialsDone %}
+					<div class="text-muted small mt-1">{{ TutorialsDone|join(', ') }}</div>
+					{% endif %}
+				</td>
+			</tr>
+			{% endif %}
 		</tbody>
 		</table>
 	</div>

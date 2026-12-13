@@ -43,14 +43,20 @@
 			<input type="number" min="0" class="form-control" id="craft_coins" name="craft_coins" value="{{ cfg.craft_coins }}" required>
 		</div>
 
-		<div class="form-check form-switch mb-4">
+		<div class="form-check form-switch mb-3">
 			<input class="form-check-input" type="checkbox" role="switch" id="auto_ban_pvp_hack" name="auto_ban_pvp_hack" {% if cfg.auto_ban_pvp_hack %}checked{% endif %}>
 			<label class="form-check-label" for="auto_ban_pvp_hack">Auto-ban players flagged with <code>Zxcvbnm == 1</code> (keep OFF when giving high gems)</label>
 		</div>
 
-		<div class="d-flex gap-2">
+		<div class="form-check form-switch mb-4">
+			<input class="form-check-input" type="checkbox" role="switch" id="skip_tutorials" name="skip_tutorials" {% if cfg.skip_tutorials %}checked{% endif %}>
+			<label class="form-check-label" for="skip_tutorials">Skip all tutorials for brand-new players (marks all <code>TutorialsDone</code> blocks complete)</label>
+		</div>
+
+		<div class="d-flex flex-wrap gap-2">
 			<button type="submit" name="action" value="save" class="btn btn-primary">Save Settings</button>
 			<button type="submit" name="action" value="apply_all" class="btn btn-warning" onclick="return confirm('Apply these currency amounts to ALL existing players too?');">Save &amp; Apply to All Existing Players</button>
+			<button type="submit" name="action" value="skip_tutorials_all" class="btn btn-outline-warning" onclick="return confirm('Mark all tutorials as completed for ALL existing players? All existing progress is preserved. Make sure game clients are closed first.');">Skip Tutorials for All Existing Players</button>
 		</div>
 	</form>
 {% endblock %}

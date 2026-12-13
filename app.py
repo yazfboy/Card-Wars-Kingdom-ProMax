@@ -107,6 +107,7 @@ def DefaultStarterConfig() -> dict:
 		"gold": _env_int("STARTER_GOLD", 999999),
 		"craft_coins": _env_int("STARTER_CRAFT_COINS", 999999),
 		"auto_ban_pvp_hack": _env_bool("AUTO_BAN_PVP_HACK", False),
+		"skip_tutorials": _env_bool("STARTER_SKIP_TUTORIALS", False),
 	}
 
 def _normalize_starter_cfg(raw: dict, defaults: dict) -> dict:
@@ -117,6 +118,7 @@ def _normalize_starter_cfg(raw: dict, defaults: dict) -> dict:
 		"gold": max(0, int(raw.get("gold", defaults["gold"]))),
 		"craft_coins": max(0, int(raw.get("craft_coins", defaults["craft_coins"]))),
 		"auto_ban_pvp_hack": bool(raw.get("auto_ban_pvp_hack", defaults["auto_ban_pvp_hack"])),
+		"skip_tutorials": bool(raw.get("skip_tutorials", defaults["skip_tutorials"])),
 	}
 
 def LoadStarterConfig() -> dict:
@@ -333,7 +335,7 @@ def BuildStarterSave(username: str, cfg: dict = None) -> str:
 		"EvoMatCollection": [],
 		"XPMatCollection": [],
 		"Loadouts": loadouts,
-		"TutorialsDone": [],
+		"TutorialsDone": GetAllTutorialBlocks() if cfg.get("skip_tutorials", False) else [],
 		"CreatureSort": [{"Sort": 0, "Rv": 0}],
 		"ExCardSort": [{"Sort": 0, "Rv": 0}],
 		"HelperSort": [{"Sort": 2, "Rv": 0}],
@@ -355,6 +357,46 @@ def BuildStarterSave(username: str, cfg: dict = None) -> str:
 		"OneTimeCalendarDaysClaimed": 0,
 	}
 	return EncodeGameData(username, save_dict)
+
+DEFAULT_TUTORIAL_BLOCKS = [
+	"IntroBattle", "Q1", "Q1Conditions", "UseEditDeck", "Q2", "Q2Conditions",
+	"UseGacha", "EquipGacha", "Bank", "XpFusion", "CardEquip", "Enhance",
+	"Evo", "Pvp", "Sell", "ExpedIntro", "Dungeon", "Collections",
+	"Social", "Stamina", "BuyHero", "Revive", "DungeonMap", "TeamCost",
+]
+
+def GetAllTutorialBlocks() -> list:
+	blocks = []
+	seen = set()
+	try:
+		with open("data/persist/blueprints/db_Tutorials.json", "r", encoding="utf-8") as f:
+			rows = json.load(f)
+		for row in rows:
+			block = row.get("Block")
+			if isinstance(block, str) and block and block not in seen:
+				seen.add(block)
+				blocks.append(block)
+	except Exception:
+		pass
+	if not blocks:
+		return list(DEFAULT_TUTORIAL_BLOCKS)
+	return blocks
+
+def SkipAllTutorialsInSave(username: str, raw_game):
+	game = DecryptGameData(raw_game)
+	if game is None:
+		return None
+	existing = game.get("TutorialsDone")
+	if not isinstance(existing, list):
+		existing = []
+	merged = list(existing)
+	seen = set(merged)
+	for block in GetAllTutorialBlocks():
+		if block not in seen:
+			seen.add(block)
+			merged.append(block)
+	game["TutorialsDone"] = merged
+	return EncodeGameData(username, game)
 
 def ApplyCurrenciesToSave(username: str, raw_game, gems: int, wishbones: int, gold: int, craft_coins: int) -> str:
 	game = DecryptGameData(raw_game)
@@ -642,6 +684,7 @@ def AdminStarter():
 			"gold": gold,
 			"craft_coins": craft_coins,
 			"auto_ban_pvp_hack": request.form.get('auto_ban_pvp_hack') == 'on',
+			"skip_tutorials": request.form.get('skip_tutorials') == 'on',
 		})
 		Log("admin", f"{current_user.username} updated starter config: {cfg}")
 
@@ -653,6 +696,16 @@ def AdminStarter():
 			db.session.commit()
 			Log("admin", f"{current_user.username} applied starter currencies to {updated} existing players")
 			saved_notice = f"Saved config and updated {updated} existing player(s)!"
+		elif action == 'skip_tutorials_all':
+			updated = 0
+			for p in Player.query.all():
+				updated_save = SkipAllTutorialsInSave(p.username, p.game)
+				if updated_save is not None:
+					p.game = updated_save
+					updated += 1
+			db.session.commit()
+			Log("admin", f"{current_user.username} skipped all tutorials for {updated} existing players")
+			saved_notice = f"Saved config and marked all tutorials completed for {updated} existing player(s)!"
 		else:
 			saved_notice = "Saved starter currency configuration!"
 
@@ -751,6 +804,11 @@ def AdminPlayer(player):
  
 	hard_currency = int(game.get("PaidHardCurrency", 0)) + int(game.get("FreeHardCurrency", 0))
 	installed_ts = int(game.get("InstalledDate", 0))
+	all_tutorial_blocks = GetAllTutorialBlocks()
+	tutorials_done = game.get("TutorialsDone")
+	if not isinstance(tutorials_done, list):
+		tutorials_done = []
+	all_tutorials_done = all(b in tutorials_done for b in all_tutorial_blocks)
 	return render_template(
 		'admin_player.html',
 		player=player,
@@ -763,10 +821,33 @@ def AdminPlayer(player):
 		PVPBanned=bool(game.get("Zxcvbnm", 0)),
 		MultiplayerLevel=game.get("MultiplayerLevel", -1),
 		InventorySpace=game.get("InventorySpace", 25),
+		TutorialsDone=tutorials_done,
+		TutorialBlocksTotal=len(all_tutorial_blocks),
+		AllTutorialsDone=all_tutorials_done,
+		tutorials_skipped=request.args.get("tutorials_skipped") == "1",
 		BattleHistory=battle_history,
 		DeviceName=player["devicename"],
 		Inventory=Inventory,
 	)
+
+@login_required
+@app.route("/admin/players/<player>/skip-tutorials", methods=['POST'])
+def AdminPlayerSkipTutorials(player):
+	if not isAdmin(current_user):
+		return abort(404)
+
+	db_player = Player.query.filter_by(username=player).first()
+	if db_player is None:
+		return make_response("No player found!", 404)
+
+	updated_save = SkipAllTutorialsInSave(db_player.username, db_player.game)
+	if updated_save is None:
+		return make_response("Player has no valid save data!", 400)
+
+	db_player.game = updated_save
+	db.session.commit()
+	Log("admin", f"{current_user.username} skipped all tutorials for {db_player.username}")
+	return redirect("/admin/players/" + db_player.username + "?tutorials_skipped=1")
 
 @login_required
 @app.route("/admin/players/<player>/currencies", methods=['POST'])
