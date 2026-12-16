@@ -1246,17 +1246,27 @@ def Manifest():
 	with open("data/persist/manifest.json", "r") as f:
 		return f.read()
 
-#only works in v1.18.0
+#works in v1.18.0+
 @app.route("/persist/static/blueprints", methods=['GET'])
 def Blueprints():
 	data = []
 	for root, dirs, files in os.walk("data/persist/blueprints"):
-		for file in files:
+		for file in sorted(files):
+			if not file.endswith(".json"):
+				continue
+			with open(os.path.join(root, file), "r", encoding="utf-8") as f:
+				content = f.read()
 			data.append({
 				"name": file.replace(".json", ""),
-				"data": open(f"{root}/{file}", "r").read()
+				"data": content
 			})
 	return jsonify(data)
+
+@app.route("/persist/static/blueprints/<path:filename>", methods=['GET'])
+def BlueprintFile(filename):
+	if not filename.endswith(".json"):
+		filename = filename + ".json"
+	return send_from_directory("data/persist/blueprints", filename)
 
 @app.route("/persist/messages_received_ids")
 def PersistMessagesReceivedIDs():
