@@ -1,5 +1,5 @@
 [
-	{"Parameter":"SecondsPerStamina","Value":"600"},
+	{"Parameter":"SecondsPerStamina","Value":"60"},
 	{"Parameter":"StaminaRefillCost","Value":"100"},
 	{"Parameter":"MaxPvpStamina","Value":"999"},
 	{"Parameter":"PvpStaminaMatchCost","Value":"1"},
@@ -14,7 +14,7 @@
 	{"Parameter":"InventorySpacePurchaseCost","Value":"100"},
 	{"Parameter":"InventorySpacePerPurchase","Value":"5"},
 	{"Parameter":"StartingActionPoints","Value":"2"},
-	{"Parameter":"StartingStaminaPoints","Value":"50"},
+	{"Parameter":"StartingStaminaPoints","Value":"1000"},
 	{"Parameter":"CriticalPercent","Value":"50"},
 	{"Parameter":"DrawToHandSize","Value":"True"},
 	{"Parameter":"HandSize","Value":"5"},
